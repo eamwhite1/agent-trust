@@ -881,6 +881,7 @@ function showStep5Pass(d) {
         html += `<p style="font-size:.85rem;color:var(--text-muted)" id="release-pending">Release pending — checking...</p>`;
         pollRelease(d.poll_url || `${API}/escrow/${escrowId}`);
     }
+    html += `<p style="font-size:.83rem;margin-top:1rem"><a href="mailto:hello@cryptovault.co.uk" style="color:var(--blue);text-decoration:none">Developers: get in touch for setup help</a></p>`;
     content.innerHTML = html;
     lucide.createIcons();
     markDone(5);
