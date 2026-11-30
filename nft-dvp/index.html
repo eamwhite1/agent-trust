@@ -287,31 +287,31 @@ code { font-family: 'SF Mono', 'Fira Code', monospace; color: var(--text); }
             <div class="flow-arrow"><i data-lucide="arrow-right"></i></div>
             <div class="flow-step">
                 <div class="flow-circle">2</div>
-                <div class="flow-label">Seller transfers NFT on XRPL</div>
+                <div class="flow-label">Seller submits work, referee passes it</div>
             </div>
             <div class="flow-arrow"><i data-lucide="arrow-right"></i></div>
             <div class="flow-step">
                 <div class="flow-circle">3</div>
-                <div class="flow-label">Seller submits NFT token ID as proof</div>
+                <div class="flow-label">Seller offers the NFT and registers the offer</div>
             </div>
             <div class="flow-arrow"><i data-lucide="arrow-right"></i></div>
             <div class="flow-step">
                 <div class="flow-circle">4</div>
-                <div class="flow-label">Referee verifies NFT ownership on-chain</div>
+                <div class="flow-label">Buyer accepts the offer (or signs the Batch)</div>
             </div>
             <div class="flow-arrow"><i data-lucide="arrow-right"></i></div>
             <div class="flow-step">
                 <div class="flow-circle">5</div>
-                <div class="flow-label">Payment releases to seller automatically</div>
+                <div class="flow-label">Payment releases once the NFT is in the buyer's wallet</div>
             </div>
         </div>
         <div class="callout blue">
             <i data-lucide="info" class="callout-icon"></i>
-            <p><strong>What the AI referee checks:</strong> The task description you write into the escrow becomes the verification spec. Write it as: <em>"NFT [token ID] issued by [issuer address] must be owned by [buyer address] at the time of evaluation."</em> The referee queries the XRPL ledger directly and checks the current owner of that token ID.</p>
+            <p><strong>What is checked on the ledger:</strong> When the seller registers the offer, the referee confirms on XRPL that a sell offer for that NFT exists, with Amount 0 and the buyer as Destination. Payment releases only after the NFT is seen in the buyer's wallet. The AI referee judges the delivered work only when the AI check is on; set <code>require_ai_audit</code> to <code>false</code> for a pure NFT sale.</p>
         </div>
         <div class="callout" style="margin-top:1rem;background:rgba(0,185,122,.07);border-color:rgba(0,185,122,.25);">
             <i data-lucide="zap" class="callout-icon" style="color:var(--green);"></i>
-            <p><strong>XLS-56 Atomic Settlement.</strong> XLS-56 Batch is enabled on XRPL mainnet. AgentTrust's Batch DvP flow is new — try it on testnet first. With <code>nft_dvp: true</code> on the escrow vault, the AI PASS verdict puts the vault into <code>PASS_AWAITING_NFT</code>. The buyer then calls <code>GET /escrow/{id}/batch-dvp-payload</code> (MCP: <code>get_batch_dvp_payload()</code>) to receive a pre-built <strong>XLS-56 Batch transaction</strong> — signing it once accepts the NFT and releases payment <em>in a single ledger close</em>. Both legs succeed or both revert: zero settlement gap.</p>
+            <p><strong>XLS-56 Batch settlement (new, try it on testnet first).</strong> XLS-56 Batch is enabled on XRPL mainnet. AgentTrust's Batch DvP flow is new, so try it on testnet first. With <code>nft_dvp: true</code>, a PASS puts the vault into <code>PASS_AWAITING_NFT</code>. The seller then signs an <code>NFTokenCreateOffer</code> (sell offer, Amount 0, Destination = buyer) and registers it with <code>POST /escrow/{id}/nft-offer</code>. The buyer can accept that offer in Xaman or with a plain <code>NFTokenAcceptOffer</code>, or fetch a pre-built Batch from <code>GET /escrow/{id}/batch-dvp-payload</code> (MCP: <code>get_batch_dvp_payload()</code>). To use the Batch, autofill the whole Batch with your XRPL client (it assigns the inner sequences), sign it with the buyer wallet and submit. Offer acceptance and escrow release are then meant to settle in one ledger. The plain accept path has been run end to end on testnet; the Batch path is still being retested.</p>
         </div>
     </div>
 
@@ -324,21 +324,21 @@ code { font-family: 'SF Mono', 'Fira Code', monospace; color: var(--text); }
                 <div class="step-num">1</div>
                 <div class="step-body">
                     <h4>Agree the NFT token ID and price off-chain</h4>
-                    <p>Buyer and seller agree on the XRPL NFT token ID (a 64-character hex string, e.g. <code>000800006B6B…</code>), the price in XRP or RLUSD, and a cancellation window (e.g. 72 hours if the NFT never arrives). The token ID uniquely identifies the specific NFT on the ledger.</p>
+                    <p>Buyer and seller agree on the XRPL NFT token ID (a 64-character hex string), the price in XRP, and a cancellation window (e.g. 72 hours). The seller's NFT must be transferable.</p>
                 </div>
             </div>
             <div class="step-row">
                 <div class="step-num">2</div>
                 <div class="step-body">
                     <h4>Buyer creates and funds the escrow</h4>
-                    <p>The buyer pays the $0.10 protocol fee and calls <code>POST /escrow/generate</code> with the task description encoding the expected NFT ownership. The resulting <code>EscrowCreate</code> transaction is submitted on-chain, locking the funds.</p>
+                    <p>The buyer calls <code>POST /escrow/generate</code> with <code>nft_dvp: true</code> (and <code>require_ai_audit: false</code> if no AI judgement is wanted), submits the returned <code>EscrowCreate</code>, then calls <code>POST /escrow/{id}/confirm</code> with the transaction hash. Use <code>network: "testnet"</code> first.</p>
                 </div>
             </div>
             <div class="step-row">
                 <div class="step-num">3</div>
                 <div class="step-body">
-                    <h4>Seller transfers the NFT, then submits the token ID</h4>
-                    <p>Seller uses XRPL's <code>NFTokenCreateOffer</code> / <code>NFTokenAcceptOffer</code> flow to transfer the NFT to the buyer's wallet, then calls <code>POST /evaluate</code> with the token ID as proof. On PASS, payment releases automatically.</p>
+                    <h4>Seller submits work, offers the NFT and registers the offer</h4>
+                    <p>The seller calls <code>POST /evaluate</code> with the <code>evaluate_token</code>. On PASS the vault becomes <code>PASS_AWAITING_NFT</code>. The seller creates an <code>NFTokenCreateOffer</code> (sell, Amount 0, Destination = buyer) and registers it with <code>POST /escrow/{id}/nft-offer</code>. The buyer accepts the offer; once the NFT is in the buyer's wallet, payment releases. If the offer is cancelled, payment stays locked until a new offer is registered or the escrow expires.</p>
                 </div>
             </div>
         </div>
@@ -350,8 +350,8 @@ code { font-family: 'SF Mono', 'Fira Code', monospace; color: var(--text); }
         <h2>Python implementation</h2>
         <div class="tabs">
             <div class="tab-bar">
-                <button class="tab-btn active" onclick="switchTab(event, 'buyer')">Buyer — lock payment</button>
-                <button class="tab-btn" onclick="switchTab(event, 'seller')">Seller — transfer NFT + claim</button>
+                <button class="tab-btn active" onclick="switchTab(event, 'buyer')">Buyer — lock payment + accept</button>
+                <button class="tab-btn" onclick="switchTab(event, 'seller')">Seller — offer NFT + register</button>
             </div>
 
             <div class="tab-panel active" id="tab-buyer">
@@ -364,74 +364,53 @@ code { font-family: 'SF Mono', 'Fira Code', monospace; color: var(--text); }
                         <span class="code-lang">Python</span>
                         <button class="copy-btn" onclick="copyCode(this)">Copy</button>
                     </div>
-                    <pre><code><span class="cm"># pip install xrpl-py httpx</span>
-<span class="kw">import</span> httpx, secrets
-<span class="kw">from</span> xrpl.clients <span class="kw">import</span> JsonRpcClient
-<span class="kw">from</span> xrpl.models.transactions <span class="kw">import</span> Payment, EscrowCreate
-<span class="kw">from</span> xrpl.wallet <span class="kw">import</span> Wallet
-<span class="kw">from</span> xrpl.utils <span class="kw">import</span> xrp_to_drops
-<span class="kw">from</span> xrpl.transaction <span class="kw">import</span> submit_and_wait
+                    <pre><code># pip install xrpl-py httpx
+# Try it on testnet first. Never put a wallet seed in browser JavaScript.
+import httpx, secrets
+from xrpl.clients import JsonRpcClient
+from xrpl.wallet import Wallet
+from xrpl.utils import xrp_to_drops
+from xrpl.models.transactions import EscrowCreate, NFTokenAcceptOffer
+from xrpl.transaction import submit_and_wait
 
-REFEREE        = <span class="str">"https://mcp.cryptovault.co.uk"</span>
-PROTOCOL_FEE   = <span class="str">"rmcSrkpZ2i2kuvtCPeTVetee9SixP4djR"</span>
-XRPL_NODE      = <span class="str">"https://s1.ripple.com:51234/"</span>
+REFEREE = "https://mcp.cryptovault.co.uk"
+XRPL_NODE = "https://testnet.xrpl-labs.com"   # testnet; switch to your mainnet node only after a testnet run
+client = JsonRpcClient(XRPL_NODE)
+buyer_wallet = Wallet.from_seed("sEd...")      # load from your environment, never hard-code
+NFT_TOKEN_ID = "0008000047C4..."               # 64-character NFT ID agreed with the seller
+SELLER = "rSeller..."
+PRICE_XRP = 5.0
 
-buyer_wallet   = Wallet.from_seed(<span class="str">"sBUYER_SEED_HERE"</span>)
-seller_address = <span class="str">"rSELLER_ADDRESS_HERE"</span>
-client         = JsonRpcClient(XRPL_NODE)
+# 1. Register the vault with nft_dvp on, then lock the payment
+escrow_id = f"NFT-{secrets.token_hex(4).upper()}"
+params = httpx.post(f"{REFEREE}/escrow/generate", json={
+    "escrow_id": escrow_id, "network": "testnet",
+    "buyer_name": "Alice", "buyer_address": buyer_wallet.address,
+    "worker_address": SELLER,
+    "task_description": f"Deliver NFT {NFT_TOKEN_ID} to the buyer",
+    "amount_xrp": PRICE_XRP, "cancel_after_hrs": 72,
+    "nft_dvp": True, "require_ai_audit": False,
+}).json()
+tx = EscrowCreate(account=buyer_wallet.address, destination=SELLER,
+                  amount=xrp_to_drops(PRICE_XRP), condition=params["condition"],
+                  cancel_after=params["cancel_after_ripple"])
+tx_hash = submit_and_wait(tx, client, buyer_wallet).result["hash"]
+httpx.post(f"{REFEREE}/escrow/{escrow_id}/confirm", json={"tx_hash": tx_hash})
+print("Give the seller:", escrow_id, params["evaluate_token"])
 
-<span class="cm"># Agree these off-chain with the seller:</span>
-NFT_TOKEN_ID   = <span class="str">"000800006B6B..."</span>  <span class="cm"># 64-char hex NFT token ID</span>
-PRICE_XRP      = <span class="num">50.0</span>
-CANCEL_HRS     = <span class="num">72</span>
+# 2. After the seller registers the offer (see the Seller tab), accept it.
+#    OFFER_ID is the sell offer's ledger index.
+OFFER_ID = "..."
+accept = NFTokenAcceptOffer(account=buyer_wallet.address, nftoken_sell_offer=OFFER_ID)
+submit_and_wait(accept, client, buyer_wallet)
 
-<span class="cm"># Build the task description — this is what the referee will verify</span>
-task_desc = (
-    <span class="str">f"NFT Delivery-vs-Payment escrow.\n"</span>
-    <span class="str">f"NFT token ID: {NFT_TOKEN_ID}\n"</span>
-    <span class="str">f"Must be owned by buyer wallet: {buyer_wallet.address}\n"</span>
-    <span class="str">f"Payment releases when the NFT is confirmed in the buyer's wallet."</span>
-)
+# 3. Poll nft-status; once the NFT is in your wallet the referee releases payment
+print(httpx.get(f"{REFEREE}/escrow/{escrow_id}/nft-status").json())
+print(httpx.get(f"{REFEREE}/escrow/{escrow_id}").json()["status"])   # RELEASED
 
-<span class="cm"># Step 1: Pay the $0.10 protocol fee</span>
-fee_tx   = Payment(
-    account     = buyer_wallet.address,
-    amount      = xrp_to_drops(<span class="num">0.1</span>),
-    destination = PROTOCOL_FEE,
-)
-fee_hash = submit_and_wait(fee_tx, client, buyer_wallet).result[<span class="str">"hash"</span>]
-<span class="fn">print</span>(<span class="str">f"Protocol fee tx: {fee_hash}"</span>)
-
-<span class="cm"># Step 2: Generate escrow parameters from AgentTrust</span>
-escrow_id = <span class="str">f"NFT-{secrets.token_hex(4).upper()}"</span>
-params = httpx.post(<span class="str">f"{REFEREE}/escrow/generate"</span>, json={
-    <span class="str">"escrow_id"</span>:         escrow_id,
-    <span class="str">"fee_hash"</span>:          fee_hash,
-    <span class="str">"buyer_name"</span>:        <span class="str">"Alice"</span>,
-    <span class="str">"buyer_address"</span>:     buyer_wallet.address,
-    <span class="str">"worker_address"</span>:    seller_address,
-    <span class="str">"task_description"</span>:  task_desc,
-    <span class="str">"amount_xrp"</span>:        PRICE_XRP,
-    <span class="str">"cancel_after_hrs"</span>:  CANCEL_HRS,
-}, timeout=<span class="num">30</span>).json()
-
-<span class="cm"># Step 3: Submit the EscrowCreate on-chain</span>
-escrow_tx = EscrowCreate(
-    account      = buyer_wallet.address,
-    destination  = seller_address,
-    amount       = xrp_to_drops(PRICE_XRP),
-    condition    = params[<span class="str">"condition"</span>],
-    finish_after = params[<span class="str">"finish_after_ripple"</span>],
-    cancel_after = params[<span class="str">"cancel_after_ripple"</span>],
-)
-tx_hash = submit_and_wait(escrow_tx, client, buyer_wallet).result[<span class="str">"hash"</span>]
-<span class="fn">print</span>(<span class="str">f"Escrow created: {tx_hash}"</span>)
-
-<span class="cm"># Step 4: Confirm the escrow with AgentTrust (starts the clock)</span>
-httpx.post(<span class="str">f"{REFEREE}/escrow/{escrow_id}/confirm"</span>,
-    json={<span class="str">"tx_hash"</span>: tx_hash}).raise_for_status()
-<span class="fn">print</span>(<span class="str">f"Escrow ID: {escrow_id}  — share this with the seller"</span>)
-</code></pre>
+# Batch alternative (new, try on testnet first): GET {REFEREE}/escrow/{id}/batch-dvp-payload,
+# autofill the whole Batch with your client (inner Sequence values are filled for you),
+# sign with the buyer wallet and submit.</code></pre>
                 </div>
             </div>
 
@@ -445,71 +424,40 @@ httpx.post(<span class="str">f"{REFEREE}/escrow/{escrow_id}/confirm"</span>,
                         <span class="code-lang">Python</span>
                         <button class="copy-btn" onclick="copyCode(this)">Copy</button>
                     </div>
-                    <pre><code><span class="cm"># pip install xrpl-py httpx</span>
-<span class="kw">import</span> httpx
-<span class="kw">from</span> xrpl.clients <span class="kw">import</span> JsonRpcClient
-<span class="kw">from</span> xrpl.models.transactions <span class="kw">import</span> NFTokenCreateOffer, NFTokenAcceptOffer
-<span class="kw">from</span> xrpl.models.requests <span class="kw">import</span> AccountNFTs
-<span class="kw">from</span> xrpl.wallet <span class="kw">import</span> Wallet
-<span class="kw">from</span> xrpl.transaction <span class="kw">import</span> submit_and_wait
-<span class="kw">from</span> xrpl.utils <span class="kw">import</span> xrp_to_drops
+                    <pre><code># pip install xrpl-py httpx
+# Try it on testnet first. Never put a wallet seed in browser JavaScript.
+import httpx
+from xrpl.clients import JsonRpcClient
+from xrpl.wallet import Wallet
+from xrpl.models.transactions import NFTokenCreateOffer
+from xrpl.transaction import submit_and_wait
 
-REFEREE        = <span class="str">"https://mcp.cryptovault.co.uk"</span>
-XRPL_NODE      = <span class="str">"https://s1.ripple.com:51234/"</span>
+REFEREE = "https://mcp.cryptovault.co.uk"
+XRPL_NODE = "https://testnet.xrpl-labs.com"   # testnet; switch to mainnet only after a testnet run
+client = JsonRpcClient(XRPL_NODE)
+seller_wallet = Wallet.from_seed("sEd...")     # load from your environment
+ESCROW_ID, EVALUATE_TOKEN = "NFT-XXXXXXXX", "..."   # from the buyer
+NFT_TOKEN_ID, BUYER = "0008000047C4...", "rBuyer..."
 
-seller_wallet  = Wallet.from_seed(<span class="str">"sSELLER_SEED_HERE"</span>)
-buyer_address  = <span class="str">"rBUYER_ADDRESS_HERE"</span>
-client         = JsonRpcClient(XRPL_NODE)
+# 1. Submit the work so the vault moves to PASS_AWAITING_NFT
+r = httpx.post(f"{REFEREE}/evaluate", json={
+    "escrow_id": ESCROW_ID, "evaluate_token": EVALUATE_TOKEN,
+    "work": f"NFT {NFT_TOKEN_ID} is ready. A sell offer to the buyer follows."}).json()
+print(r["status"])   # pass_awaiting_nft
 
-ESCROW_ID      = <span class="str">"NFT-XXXX"</span>   <span class="cm"># escrow_id shared by the buyer</span>
-NFT_TOKEN_ID   = <span class="str">"000800006B6B..."</span>
+# 2. Create a sell offer: Amount 0, Destination = buyer (tfSellNFToken = 1)
+offer_tx = NFTokenCreateOffer(account=seller_wallet.address, nftoken_id=NFT_TOKEN_ID,
+                              amount="0", destination=BUYER, flags=1)
+result = submit_and_wait(offer_tx, client, seller_wallet).result
+offer_id = next(n["CreatedNode"]["LedgerIndex"] for n in result["meta"]["AffectedNodes"]
+                if n.get("CreatedNode", {}).get("LedgerEntryType") == "NFTokenOffer")
 
-<span class="cm"># Step 1: Create a sell offer for 0 XRP (free transfer to specific buyer)</span>
-offer_tx = NFTokenCreateOffer(
-    account      = seller_wallet.address,
-    nftoken_id   = NFT_TOKEN_ID,
-    amount       = <span class="str">"0"</span>,                   <span class="cm"># buyer already paid via escrow</span>
-    destination  = buyer_address,           <span class="cm"># restricted to the buyer only</span>
-    flags        = <span class="num">1</span>,                      <span class="cm"># tfSellNFToken</span>
-)
-offer_result = submit_and_wait(offer_tx, client, seller_wallet).result
-offer_id = next(
-    n[<span class="str">"CreatedNode"</span>][<span class="str">"LedgerIndex"</span>]
-    <span class="kw">for</span> n <span class="kw">in</span> offer_result[<span class="str">"meta"</span>][<span class="str">"AffectedNodes"</span>]
-    <span class="kw">if</span> n.get(<span class="str">"CreatedNode"</span>, {}).get(<span class="str">"LedgerEntryType"</span>) == <span class="str">"NFTokenOffer"</span>
-)
-<span class="fn">print</span>(<span class="str">f"Sell offer created: {offer_id}"</span>)
-
-<span class="cm"># Step 2: Buyer accepts the offer — run this as the buyer</span>
-buyer_wallet = Wallet.from_seed(<span class="str">"sBUYER_SEED"</span>)   <span class="cm"># buyer's XRPL wallet seed</span>
-accept_tx = NFTokenAcceptOffer(
-    account=buyer_wallet.address, nftoken_sell_offer=offer_id)
-submit_and_wait(accept_tx, client, buyer_wallet)
-<span class="fn">print</span>(<span class="str">"NFT transferred to buyer wallet"</span>)
-
-<span class="cm"># -- (once buyer has accepted and NFT is in their wallet) --</span>
-
-<span class="cm"># Step 3: Verify the NFT is now in the buyer's wallet</span>
-nfts = client.request(AccountNFTs(account=buyer_address)).result[<span class="str">"account_nfts"</span>]
-owned = any(n[<span class="str">"NFTokenID"</span>] == NFT_TOKEN_ID <span class="kw">for</span> n <span class="kw">in</span> nfts)
-<span class="fn">assert</span> owned, <span class="str">"NFT not yet in buyer wallet — wait for acceptance"</span>
-<span class="fn">print</span>(<span class="str">"NFT confirmed in buyer wallet. Submitting proof..."</span>)
-
-<span class="cm"># Step 4: Submit proof to AgentTrust — payment releases automatically on PASS</span>
-result = httpx.post(<span class="str">f"{REFEREE}/evaluate"</span>, json={
-    <span class="str">"escrow_id"</span>: ESCROW_ID,
-    <span class="str">"work"</span>: (
-        <span class="str">f"NFT transfer complete.\n"</span>
-        <span class="str">f"Token ID: {NFT_TOKEN_ID}\n"</span>
-        <span class="str">f"Current owner (buyer): {buyer_address}\n"</span>
-        <span class="str">f"Sell offer accepted: {offer_id}\n"</span>
-        <span class="str">f"NFT is confirmed in the buyer's wallet on the XRP Ledger."</span>
-    ),
-}, timeout=<span class="num">120</span>).json()
-
-<span class="fn">print</span>(<span class="str">f"Verdict: {result['verdict']} | Score: {result['score']}/100"</span>)
-<span class="cm"># PASS → EscrowFinish submitted on-chain automatically → seller receives XRP</span>
-</code></pre>
+# 3. Register the offer with the referee (it verifies the offer on the ledger)
+reg = httpx.post(f"{REFEREE}/escrow/{ESCROW_ID}/nft-offer",
+                 json={"escrow_id": ESCROW_ID, "nft_token_id": NFT_TOKEN_ID})
+print(reg.json()["status"])   # offer_registered
+print("Send the buyer this offer ID:", offer_id)
+# Payment releases after the buyer accepts the offer and the NFT is in their wallet.</code></pre>
                 </div>
 
                 <div class="callout blue" style="margin-top:1rem;">
