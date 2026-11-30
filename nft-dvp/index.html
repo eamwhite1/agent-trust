@@ -417,7 +417,7 @@ print(httpx.get(f"{REFEREE}/escrow/{escrow_id}").json()["status"])   # RELEASED
             <div class="tab-panel" id="tab-seller">
                 <div class="callout green" style="margin-top:0;">
                     <i data-lucide="check-circle" class="callout-icon"></i>
-                    <p><strong>Flow:</strong> Transfer the NFT to the buyer's XRPL wallet first, then call <code>/evaluate</code> with the token ID as your proof. The referee checks on-chain that the NFT is now owned by the buyer before releasing payment.</p>
+                    <p><strong>Flow:</strong> Call <code>POST /evaluate</code> with the evaluate token first. On PASS the vault becomes <code>PASS_AWAITING_NFT</code>. Then create an <code>NFTokenCreateOffer</code> (sell, Amount 0, Destination = buyer) and register it with <code>POST /escrow/{id}/nft-offer</code>. The buyer accepts that offer, or signs the pre-built XLS-56 Batch from <code>GET /escrow/{id}/batch-dvp-payload</code>, which accepts the NFT and releases payment in the same ledger. Do not transfer the NFT to the buyer before evaluate.</p>
                 </div>
                 <div class="code-block">
                     <div class="code-header">
