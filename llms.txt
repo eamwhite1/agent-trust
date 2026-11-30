@@ -152,6 +152,13 @@ Before locking funds, call `assess_counterparty_and_job(worker_address, job_type
 - [GitHub — frontend](https://github.com/eamwhite1/agent-trust)
 - License: MIT
 
+## ERC-8183 mapping
+ERC-8183 (Agentic Commerce) is a Draft Ethereum standard for escrowed agent jobs. AgentTrust covers the same lifecycle on the XRP Ledger with native XRP escrow and no contract to deploy.
+- Open: request_escrow returns a pay_url (vault AWAITING_FUNDING). fund(): the buyer signs an EscrowCreate with a crypto-condition.
+- submit(): evaluate_escrow_work. Evaluator: proof gates, then code gates, then the AI referee only if everything before it passed.
+- complete(): PASS releases with EscrowFinish. reject(): FAIL, and the seller can retry (3 attempts by default, 1 to 10). Expiry: after CancelAfter any account can EscrowCancel (default 168 h).
+- Full mapping: https://agenttrustxrpl.com/erc-8183/
+
 ## Challenges
 Buyers can hold payment 1–24 h after PASS and challenge for a Gemini Pro re-review. Set release_mode="challenge_window_hrs:N" at vault creation. Challenge fee: $1.00 in XRP (min 0.2 XRP). Outcomes: PASS_UPHELD (seller keeps fee + payment), PASS_OVERTURNED (fee back to buyer; seller may remedy if ≥2 h remain), REVIEW_INCONCLUSIVE (escrow releases, fee back). No human arbitration. https://agenttrustxrpl.com/challenges/
 

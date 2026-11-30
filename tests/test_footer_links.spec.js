@@ -25,16 +25,9 @@ for (const path of PAGES_WITH_FOOTER) {
   });
 }
 
-test('/agents/ demo button shows testnet.xrpl.org links on click', async ({ page }) => {
-  test.skip(IS_LOCAL, 'Requires live backend API — CORS blocks localhost');
+test('/agents/ sends people to the browser demo', async ({ page }) => {
   await page.goto('/agents/');
-  const demoBtn = page.locator('button, a').filter({ hasText: /testnet demo/i }).first();
-  await demoBtn.waitFor({ state: 'visible', timeout: 10000 });
-  await demoBtn.click();
-
-  // Should eventually show escrow_id or a tx link
-  const result = page.locator('[id*="demo-result"], .demo-result, #demo-result');
-  await result.waitFor({ timeout: 60000 });
-  const text = await result.innerText();
-  expect(text.length).toBeGreaterThan(5);
+  const link = page.locator('a[href="/try/"]').first();
+  await expect(link).toBeVisible();
+  await expect(link).toContainText(/try it in your browser/i);
 });
