@@ -635,7 +635,7 @@ async function runDemo() {
         const d2 = await r2.json();
         const escrowId = d2.escrow_id || '';
         const escrowUrl = d2.escrow_explorer_url || (d2.escrow_tx_hash ? `https://testnet.xrpl.org/transactions/${d2.escrow_tx_hash}` : '');
-        const r3 = await fetch(`${API}/testnet/try/${encodeURIComponent(sid)}/submit`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({work:'HELLO AGENT', use_ai:false})});
+        const r3 = await fetch(`${API}/testnet/try/${encodeURIComponent(sid)}/submit`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({work:'XRPL escrow locks funds on the ledger until a condition is met, so neither side can walk away with the money.', use_ai:false})});
         if (!r3.ok) throw new Error('submit failed: HTTP ' + r3.status);
         const d3 = await r3.json();
         const verdict = d3.verdict || '';
