@@ -227,7 +227,7 @@ code { font-family: 'SF Mono', 'Fira Code', monospace; color: var(--text); }
             <div class="card">
                 <div class="card-icon"><i data-lucide="image"></i></div>
                 <h3>NFT transfer triggers release</h3>
-                <p>The seller submits proof of NFT transfer (the on-chain token ID in the buyer's wallet). The AI referee verifies the chain state and releases payment automatically.</p>
+                <p>The seller submits proof of NFT transfer (the on-chain token ID in the buyer's wallet). Proof gates check the ledger directly and payment releases automatically. The AI audit only covers off-chain output, if on.</p>
             </div>
             <div class="card">
                 <div class="card-icon"><i data-lucide="shield"></i></div>
@@ -311,7 +311,7 @@ code { font-family: 'SF Mono', 'Fira Code', monospace; color: var(--text); }
         </div>
         <div class="callout" style="margin-top:1rem;background:rgba(0,185,122,.07);border-color:rgba(0,185,122,.25);">
             <i data-lucide="zap" class="callout-icon" style="color:var(--green);"></i>
-            <p><strong>XLS-56 Batch settlement (new, try it on testnet first).</strong> XLS-56 Batch is enabled on XRPL mainnet. AgentTrust's Batch DvP flow is new, so try it on testnet first. With <code>nft_dvp: true</code>, a PASS puts the vault into <code>PASS_AWAITING_NFT</code>. The seller then signs an <code>NFTokenCreateOffer</code> (sell offer, Amount 0, Destination = buyer) and registers it with <code>POST /escrow/{id}/nft-offer</code>. The buyer can accept that offer in Xaman or with a plain <code>NFTokenAcceptOffer</code>, or fetch a pre-built Batch from <code>GET /escrow/{id}/batch-dvp-payload</code> (MCP: <code>get_batch_dvp_payload()</code>). To use the Batch, autofill the whole Batch with your XRPL client (it assigns the inner sequences), sign it with the buyer wallet and submit. Offer acceptance and escrow release are then meant to settle in one ledger. The plain accept path has been run end to end on testnet; the Batch path is still being retested.</p>
+            <p><strong>XLS-56 Batch settlement (live on mainnet).</strong> XLS-56 Batch is enabled on XRPL mainnet. AgentTrust's Batch DvP flow has settled on mainnet. Testnet is free for a rehearsal. With <code>nft_dvp: true</code>, a PASS puts the vault into <code>PASS_AWAITING_NFT</code>. The seller then signs an <code>NFTokenCreateOffer</code> (sell offer, Amount 0, Destination = buyer) and registers it with <code>POST /escrow/{id}/nft-offer</code>. The buyer can accept that offer in Xaman or with a plain <code>NFTokenAcceptOffer</code>, or fetch a pre-built Batch from <code>GET /escrow/{id}/batch-dvp-payload</code> (MCP: <code>get_batch_dvp_payload()</code>). To use the Batch, autofill the whole Batch with your XRPL client (it assigns the inner sequences), sign it with the buyer wallet and submit. Offer acceptance and escrow release are then meant to settle in one ledger. Both paths have run end to end, the Batch path on mainnet.</p>
         </div>
     </div>
 
@@ -331,7 +331,7 @@ code { font-family: 'SF Mono', 'Fira Code', monospace; color: var(--text); }
                 <div class="step-num">2</div>
                 <div class="step-body">
                     <h4>Buyer creates and funds the escrow</h4>
-                    <p>The buyer calls <code>POST /escrow/generate</code> with <code>nft_dvp: true</code> (and <code>require_ai_audit: false</code> if no AI judgement is wanted), submits the returned <code>EscrowCreate</code>, then calls <code>POST /escrow/{id}/confirm</code> with the transaction hash. Use <code>network: "testnet"</code> first.</p>
+                    <p>The buyer calls <code>POST /escrow/generate</code> with <code>nft_dvp: true</code> (and <code>require_ai_audit: false</code> if no AI judgement is wanted), submits the returned <code>EscrowCreate</code>, then calls <code>POST /escrow/{id}/confirm</code> with the transaction hash. Use <code>network: "testnet"</code> for a free rehearsal.</p>
                 </div>
             </div>
             <div class="step-row">
@@ -365,7 +365,7 @@ code { font-family: 'SF Mono', 'Fira Code', monospace; color: var(--text); }
                         <button class="copy-btn" onclick="copyCode(this)">Copy</button>
                     </div>
                     <pre><code># pip install xrpl-py httpx
-# Try it on testnet first. Never put a wallet seed in browser JavaScript.
+# Testnet is free for a rehearsal. Never put a wallet seed in browser JavaScript.
 import httpx, secrets
 from xrpl.clients import JsonRpcClient
 from xrpl.wallet import Wallet
@@ -374,7 +374,7 @@ from xrpl.models.transactions import EscrowCreate, NFTokenAcceptOffer
 from xrpl.transaction import submit_and_wait
 
 REFEREE = "https://mcp.cryptovault.co.uk"
-XRPL_NODE = "https://testnet.xrpl-labs.com"   # testnet; switch to your mainnet node only after a testnet run
+XRPL_NODE = "https://testnet.xrpl-labs.com"   # testnet; use your mainnet node for real trades
 client = JsonRpcClient(XRPL_NODE)
 buyer_wallet = Wallet.from_seed("sEd...")      # load from your environment, never hard-code
 NFT_TOKEN_ID = "0008000047C4..."               # 64-character NFT ID agreed with the seller
@@ -408,7 +408,7 @@ submit_and_wait(accept, client, buyer_wallet)
 print(httpx.get(f"{REFEREE}/escrow/{escrow_id}/nft-status").json())
 print(httpx.get(f"{REFEREE}/escrow/{escrow_id}").json()["status"])   # RELEASED
 
-# Batch alternative (new, try on testnet first): GET {REFEREE}/escrow/{id}/batch-dvp-payload,
+# Batch alternative: GET {REFEREE}/escrow/{id}/batch-dvp-payload,
 # autofill the whole Batch with your client (inner Sequence values are filled for you),
 # sign with the buyer wallet and submit.</code></pre>
                 </div>
@@ -425,7 +425,7 @@ print(httpx.get(f"{REFEREE}/escrow/{escrow_id}").json()["status"])   # RELEASED
                         <button class="copy-btn" onclick="copyCode(this)">Copy</button>
                     </div>
                     <pre><code># pip install xrpl-py httpx
-# Try it on testnet first. Never put a wallet seed in browser JavaScript.
+# Testnet is free for a rehearsal. Never put a wallet seed in browser JavaScript.
 import httpx
 from xrpl.clients import JsonRpcClient
 from xrpl.wallet import Wallet
@@ -433,7 +433,7 @@ from xrpl.models.transactions import NFTokenCreateOffer
 from xrpl.transaction import submit_and_wait
 
 REFEREE = "https://mcp.cryptovault.co.uk"
-XRPL_NODE = "https://testnet.xrpl-labs.com"   # testnet; switch to mainnet only after a testnet run
+XRPL_NODE = "https://testnet.xrpl-labs.com"   # testnet; use your mainnet node for real trades
 client = JsonRpcClient(XRPL_NODE)
 seller_wallet = Wallet.from_seed("sEd...")     # load from your environment
 ESCROW_ID, EVALUATE_TOKEN = "NFT-XXXXXXXX", "..."   # from the buyer
