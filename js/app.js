@@ -1078,9 +1078,11 @@ async function submitWork() {
     const nftTokenId          = document.getElementById("nft-token-id-field")?.value.trim() || null;
     const nftWallet           = document.getElementById("nft-wallet-field")?.value.trim() || null;
     const vcJwt               = document.getElementById("vc-jwt-field")?.value.trim() || null;
+    const submitToken         = document.getElementById("worker-submit-token")?.value.trim() || null;
 
     const submitBody = JSON.stringify({
         escrow_id:          projectID,
+        evaluate_token:     submitToken          || undefined,
         work:               workProof,
         callback_url:       callbackUrl,
         worker_attachments: workerFiles.filter(f => f.data).map(f => ({
@@ -1131,6 +1133,9 @@ async function submitWork() {
             return;
         }
 
+        if (res.status === 403 && typeof result.detail === "string") {
+            throw new Error(result.detail + (submitToken ? "" : " Enter your submit token above."));
+        }
         if (!res.ok) throw new Error(result.detail || "Audit request failed.");
 
         lastEvaluateResult = result;
@@ -1685,6 +1690,17 @@ function b64toBlob(b64, mimeType) {
         switchTab("worker");
         const f = document.getElementById("worker-project-id");
         if (f) { f.value = workerId; loadJobInfo(workerId); }
+        // ?worker=ID&t=TOKEN: fill the submit token, then drop it from the address bar so it is not kept in history or sent as a referrer
+        const tokenParam = params.get("t");
+        const tf = document.getElementById("worker-submit-token");
+        if (tokenParam && tf) {
+            tf.value = tokenParam.trim();
+            try {
+                params.delete("t");
+                const qs = params.toString();
+                history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : "") + window.location.hash);
+            } catch (e) { /* the field stays filled either way */ }
+        }
     }
     if (workerEmail) {
         const ef = document.getElementById("worker-email-field");
