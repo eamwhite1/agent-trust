@@ -1,0 +1,45 @@
+name: Agent card drift check
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compare the site copies with the live card
+        run: |
+          python3 - <<'PY'
+          import json, sys, urllib.request
+          LIVE = "https://mcp.cryptovault.co.uk/.well-known/agent.json"
+          SITE = ["https://agenttrustxrpl.com/.well-known/agent.json",
+                  "https://agenttrustxrpl.com/.well-known/agent-card.json"]
+          def get(url):
+              try:
+                  with urllib.request.urlopen(url, timeout=30) as r:
+                      return r.status, r.read()
+              except urllib.error.HTTPError as e:
+                  return e.code, b""
+          status, body = get(LIVE)
+          if status != 200:
+              sys.exit(f"Could not read the live card ({status}); nothing to compare.")
+          live = json.loads(body)
+          bad = []
+          for url in SITE:
+              status, body = get(url)
+              if status != 200:
+                  bad.append(f"{url}: HTTP {status}"); continue
+              try:
+                  copy = json.loads(body)
+              except ValueError:
+                  bad.append(f"{url}: not valid JSON"); continue
+              diff = sorted(k for k in set(live) | set(copy) if k != "version" and live.get(k) != copy.get(k))
+              if diff:
+                  bad.append(f"{url}: differs from the live card in: {', '.join(diff)}")
+          if bad:
+              print("\n".join(bad))
+              sys.exit("Rerun scripts/sync_agent_card.sh and commit the two .well-known card files.")
+          print("Site copies match the live card (version %s)." % live.get("version"))
+          PY
