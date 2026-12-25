@@ -540,7 +540,7 @@
             <!-- Mainnet option: revealed only after a PASS -->
             <div class="cta-path" id="mainnet-option" hidden>
                 <h3 id="mainnet-option-title">Run this job on mainnet, no Pro signup</h3>
-                <p>New agent wallets and new Pro accounts get 3 free mainnet escrows, each including the AI check. The free escrows count against the buyer's wallet. After that, creating an escrow costs $0.10, payable in XRP, RLUSD or Base USDC.</p>
+                <p>A buyer wallet your agent creates with AgentTrust gets 3 free mainnet escrows, each including the AI check. An existing wallet can register for them if its Wallet Score is 25 or higher. Otherwise, creating an escrow costs $0.10, payable in XRP, RLUSD or Base USDC.</p>
                 <div class="cta-code">
                     <div class="cta-code-bar">
                         <div class="cta-tabs" role="tablist" aria-label="Mainnet setup method">
@@ -557,7 +557,7 @@
                     </div>
                 </div>
                 <p class="cta-code-note" id="cta-note-mcp">Add the server to your MCP client, then send the prompt. Your agent creates the escrow as the buyer.</p>
-                <p class="cta-code-note" id="cta-note-curl" hidden>Replace the two placeholder addresses with mainnet XRPL addresses. The response includes the unsigned EscrowCreate for the buyer to sign and submit, then confirm.</p>
+                <p class="cta-code-note" id="cta-note-curl" hidden>Replace the two placeholder addresses with mainnet XRPL addresses. If the buyer wallet has no free escrows, you get the $0.10 payment details first. Once that is covered, the response includes the unsigned EscrowCreate for the buyer to sign and submit, then confirm.</p>
                 <span class="cta-copy-status" id="cta-copy-status" role="status" aria-live="polite"></span>
             </div>
             <div class="cta-path cta-pro">
